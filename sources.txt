@@ -16,3 +16,9 @@ libtiff-4.7.2.tar.gz  62b15f44c10106065211efa22a2dc77937bd97ee1f6e3afd2c9659010d
 tinyexr-3.4.0.tar.gz  1eed7356fcc8525d08b72deec4e8c1c822a2af888c8debc8094bc77000bd2481  https://github.com/syoyo/tinyexr/archive/refs/tags/v3.4.0.tar.gz
 boost-1.92.0-cmake.7z  158852d45a7ce23de167a3dc2e57b04490829b233f06e835d5c81a65547ef68b  https://github.com/boostorg/boost/releases/download/boost-1.92.0/boost-1.92.0-cmake.7z
 nasm-3.01-win64.zip  e0ba5157007abc7b1a65118a96657a961ddf55f7e3f632ee035366dfce039ca4  https://www.nasm.us/pub/nasm/releasebuilds/3.01/win64/nasm-3.01-win64.zip
+ffmpeg-9.1.tar.xz  -  https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz
+x264-stable.tar.bz2  -  https://code.videolan.org/videolan/x264/-/archive/stable/x264-stable.tar.bz2
+libvpx-1.17.0.tar.gz  -  https://github.com/webmproject/libvpx/archive/refs/tags/v1.17.0.tar.gz
+dav1d-1.5.4.tar.xz  -  https://downloads.videolan.org/pub/videolan/dav1d/1.5.4/dav1d-1.5.4.tar.xz
+nv-codec-headers-13.1.15.0.tar.gz  -  https://github.com/FFmpeg/nv-codec-headers/archive/refs/tags/n13.1.15.0.tar.gz
+libvpl-2.17.0.tar.gz  -  https://github.com/intel/libvpl/archive/refs/tags/v2.17.0.tar.gz
