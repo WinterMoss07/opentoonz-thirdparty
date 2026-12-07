@@ -13,7 +13,7 @@ for %%m in (qtbase qtsvg qtmultimedia qttools) do (
   7z x -y "%SRC%\%%m-everywhere-opensource-src-%QTVER%.tar.xz" >nul || exit /b 1
   7z x -y "%%m-everywhere-opensource-src-%QTVER%.tar" >nul || exit /b 1
   del "%%m-everywhere-opensource-src-%QTVER%.tar"
-  move "%%m-everywhere-src-%QTVER%" %%m >nul || exit /b 1
+  for /d %%d in (%%m-everywhere-*) do move "%%d" %%m >nul || exit /b 1
 )
 
 pushd qtbase
@@ -21,7 +21,7 @@ for %%p in ("%ROOT%\qt\patches\*.patch") do (
   git apply --verbose "%%p" || exit /b 1
 )
 call configure.bat -prefix "%PREFIX%" -opensource -confirm-license ^
-  -release -force-debug-info -separate-debug-info -ltcg ^
+  -release -force-debug-info -ltcg ^
   -platform win32-msvc -opengl desktop -schannel -no-openssl ^
   -no-dbus -no-icu -no-sql-sqlite -no-sql-odbc ^
   -qt-zlib -qt-libpng -qt-libjpeg -qt-pcre -qt-harfbuzz -qt-freetype ^
