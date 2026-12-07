@@ -1,0 +1,2 @@
+# Patches must keep their LF line endings to apply to the Qt sources
+*.patch -text
