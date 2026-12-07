@@ -36,7 +36,8 @@ jobs:
           unpack() {  # archive, folder name
             get "$1"
             mkdir -p "tmp/$2"
-            tar -xf "dl/$1" -C "tmp/$2"
+            # 7-Zip rather than tar: tar cannot create the archives' symlinks
+            7z x -so "dl/$1" | 7z x -si -ttar -y -o"tmp/$2" >/dev/null
             mv "tmp/$2"/* "src/$2"
           }
           unpack zlib-ng-2.3.3.tar.gz zlib-ng
