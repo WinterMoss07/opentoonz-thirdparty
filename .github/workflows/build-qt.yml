@@ -1,0 +1,75 @@
+name: Build Qt
+
+# Qt 5.15 open source + WinTab run-time switch patch, MSVC v142 x64.
+# Publishes release qt-<version>-<build> with two assets: the install tree
+# and its PDBs.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Qt version (archives must be in the sources release)'
+        default: '5.15.19'
+      build:
+        description: 'Build number of this package'
+        default: '1'
+
+permissions:
+  contents: write
+
+jobs:
+  qt:
+    runs-on: windows-2022
+    timeout-minutes: 360
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SRC: ${{ github.workspace }}\src
+      PKG: qt-${{ inputs.version }}-wintab-msvc2019_64
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Download sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p src
+          for m in qtbase qtsvg qtmultimedia qttools; do
+            f="$m-everywhere-opensource-src-${{ inputs.version }}.tar.xz"
+            gh release download sources -p "$f" -D src
+            want=$(awk -v n="$f" '$1==n {print $2}' sources.txt)
+            echo "$want  src/$f" | sha256sum -c -
+          done
+          gh release download sources -p jom_1_1_7.zip -D src
+          want=$(awk '$1=="jom_1_1_7.zip" {print $2}' sources.txt)
+          if [ "$want" != "-" ]; then echo "$want  src/jom_1_1_7.zip" | sha256sum -c -; fi
+          7z x -y -ojom src/jom_1_1_7.zip >/dev/null
+
+      - name: Build
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set VS=%%i
+          call "%VS%\VC\Auxiliary\Build\vcvarsall.bat" x64 -vcvars_ver=14.29 || exit /b 1
+          set PATH=C:\Strawberry\perl\bin;%PATH%
+          call qt\build.cmd ${{ inputs.version }} "%GITHUB_WORKSPACE%\out\%PKG%" || exit /b 1
+
+      - name: Package
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd out
+          # PDBs apart: they triple the size and are only needed for crash dumps
+          7z a -t7z -mx=9 -r "../$PKG-pdb.7z" "$PKG/*.pdb" >/dev/null
+          find "$PKG" -name '*.pdb' -delete
+          7z a -t7z -mx=9 "../$PKG.7z" "$PKG" >/dev/null
+          cd ..
+          sha256sum "$PKG.7z" "$PKG-pdb.7z" | tee SHA256SUMS
+          {
+            echo "Qt ${{ inputs.version }} with the WinTab run-time switch patch (qt/patches), MSVC v142 x64."
+            echo "Built from commit ${{ github.sha }}."
+            echo
+            echo '```'
+            cat SHA256SUMS
+            echo '```'
+          } > notes.md
+          tag="qt-${{ inputs.version }}-${{ inputs.build }}"
+          gh release create "$tag" "$PKG.7z" "$PKG-pdb.7z" SHA256SUMS --title "$tag" --notes-file notes.md
