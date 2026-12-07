@@ -86,7 +86,20 @@ vp9_d3d12va,av1_d3d11va,av1_d3d11va2,av1_dxva2,av1_d3d12va
   --pkg-config-flags=--static || { tail -n 80 ffbuild/config.log; exit 1; }
 make -j"$J" && make install
 
-# MinGW runtime the DLLs still need
-for dll in libwinpthread-1.dll; do
-  [ -f "/ucrt64/bin/$dll" ] && cp "/ucrt64/bin/$dll" "$OUT/bin/" || true
+# MSYS2 DLLs the binaries need (MinGW runtime, zlib, bzip2)
+for dll in libwinpthread-1.dll libz-1.dll libbz2-1.dll; do
+  cp "/ucrt64/bin/$dll" "$OUT/bin/"
 done
+
+# Every DLL imported must be in the package or in Windows
+missing=0
+for f in "$OUT"/bin/*.exe "$OUT"/bin/*.dll; do
+  for dll in $(objdump -p "$f" | awk '/DLL Name/ {print $3}'); do
+    case "$dll" in api-ms-win-*) continue ;; esac
+    [ -f "$OUT/bin/$dll" ] && continue
+    ls /c/Windows/System32 | grep -qix "$dll" && continue
+    echo "$(basename "$f") needs $dll, missing from the package"
+    missing=1
+  done
+done
+[ $missing = 0 ]
