@@ -1,8 +1,8 @@
 # Upstream archives mirrored into the "sources" release of this repository.
 # Build workflows download from that release only, never from upstream.
 # Format: asset-name  sha256 (or - until first mirrored)  upstream-url
-Qt5.15.2_wintab.zip  -  https://github.com/shun-iwasawa/qt5/releases/download/v5.15.2_wintab/Qt5.15.2_wintab.zip
+Qt5.15.2_wintab.zip  eba1a5da9cb631ccd11991e38e0aab6cd7ecb506436389b397abb6ccf591111a  https://github.com/shun-iwasawa/qt5/releases/download/v5.15.2_wintab/Qt5.15.2_wintab.zip
 qtbase-everywhere-opensource-src-5.15.19.tar.xz  51e91c73abacab81e64efd01bf95794e79c0e605ad80947a024769f0dd620a32  https://download.qt.io/archive/qt/5.15/5.15.19/submodules/qtbase-everywhere-opensource-src-5.15.19.tar.xz
-qtsvg-everywhere-opensource-src-5.15.19.tar.xz  -  https://download.qt.io/archive/qt/5.15/5.15.19/submodules/qtsvg-everywhere-opensource-src-5.15.19.tar.xz
-qtmultimedia-everywhere-opensource-src-5.15.19.tar.xz  -  https://download.qt.io/archive/qt/5.15/5.15.19/submodules/qtmultimedia-everywhere-opensource-src-5.15.19.tar.xz
-qttools-everywhere-opensource-src-5.15.19.tar.xz  -  https://download.qt.io/archive/qt/5.15/5.15.19/submodules/qttools-everywhere-opensource-src-5.15.19.tar.xz
+qtsvg-everywhere-opensource-src-5.15.19.tar.xz  cabc95fc12fa84c92e95f08660742a0ce297e6db3deadbefbe7fbec4769b8c13  https://download.qt.io/archive/qt/5.15/5.15.19/submodules/qtsvg-everywhere-opensource-src-5.15.19.tar.xz
+qtmultimedia-everywhere-opensource-src-5.15.19.tar.xz  dbfa442dff7d8204b23fbfa71389bdcc92fbc9f84036d5220d9c9fdbf9a5fb35  https://download.qt.io/archive/qt/5.15/5.15.19/submodules/qtmultimedia-everywhere-opensource-src-5.15.19.tar.xz
+qttools-everywhere-opensource-src-5.15.19.tar.xz  2694af886130d63b8a42bcd138f4035fd8108273ebd16781f87300da352f1aa6  https://download.qt.io/archive/qt/5.15/5.15.19/submodules/qttools-everywhere-opensource-src-5.15.19.tar.xz
