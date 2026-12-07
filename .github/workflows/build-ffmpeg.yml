@@ -71,7 +71,7 @@ jobs:
         run: |
           cd "$GITHUB_WORKSPACE/out"
           export PATH="/c/Program Files/GitHub CLI:/c/Program Files/7-Zip:$PATH"
-          rm -rf "$PKG/include" "$PKG/lib" "$PKG/share"
+          rm -rf "$PKG/include" "$PKG/lib" "$PKG/share" "$PKG"/bin/*.lib
           cp ../src/ffmpeg/COPYING.GPLv3 "$PKG/LICENSE.txt"
           7z a -t7z -mx=9 "../$PKG.7z" "$PKG" >/dev/null
           cd .. && sha256sum "$PKG.7z" | tee SHA256SUMS
