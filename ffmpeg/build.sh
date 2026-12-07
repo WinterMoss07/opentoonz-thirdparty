@@ -41,6 +41,10 @@ make PREFIX="$DEPS" install
 
 # libvpl (Intel Quick Sync dispatcher)
 cd "$SRC/libvpl"
+# Its wcscpy_s/wcscat_s fallbacks for old MSVC also hit GCC and break MinGW's
+# own stralign.h
+sed -i 's/^#if _MSC_VER < 1400$/#if defined(_MSC_VER) \&\& _MSC_VER < 1400/' \
+  libvpl/src/windows/mfx_dispatcher_defs.h
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_INSTALL_PREFIX="$DEPS" -DBUILD_SHARED_LIBS=OFF \
   -DBUILD_TOOLS=OFF -DBUILD_EXAMPLES=OFF -DBUILD_TESTS=OFF -DINSTALL_EXAMPLES=OFF
