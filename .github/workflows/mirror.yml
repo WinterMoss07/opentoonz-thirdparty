@@ -1,0 +1,46 @@
+name: Mirror sources
+
+# Copies every archive listed in sources.txt into the "sources" release of
+# this repository, once. Hashes marked "-" are recorded on first download and
+# printed so they can be pinned in sources.txt.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Ensure the release exists
+        run: gh release view sources >/dev/null 2>&1 || gh release create sources --title "Mirrored sources" --notes "Upstream archives used by the build workflows. See sources.txt."
+
+      - name: Mirror missing archives
+        run: |
+          set -euo pipefail
+          existing=$(gh release view sources --json assets -q '.assets[].name')
+          : > hashes.txt
+          grep -v '^\s*#' sources.txt | grep -v '^\s*$' | while read -r name sha url; do
+            if grep -qx "$name" <<<"$existing"; then
+              echo "= $name already mirrored"
+              continue
+            fi
+            echo "+ $name <- $url"
+            curl -fL --retry 5 --retry-delay 10 -o "$name" "$url"
+            got=$(sha256sum "$name" | cut -d' ' -f1)
+            if [ "$sha" != "-" ] && [ "$sha" != "$got" ]; then
+              echo "::error::$name: sha256 $got, expected $sha"
+              exit 1
+            fi
+            echo "$got  $name" | tee -a hashes.txt
+            gh release upload sources "$name"
+            rm -f "$name"
+          done
+          echo "## New hashes" >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' hashes.txt >> "$GITHUB_STEP_SUMMARY"
