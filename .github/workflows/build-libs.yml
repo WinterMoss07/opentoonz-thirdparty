@@ -1,0 +1,91 @@
+name: Build libraries
+
+# zlib-ng (zlib API), libdeflate, zstd, libjpeg-turbo, libpng, libtiff,
+# tinyexr v3 and the Boost headers, static, MSVC v142 x64, AVX2.
+# Publishes release libs-<build> with one archive.
+
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: 'Build number of this package'
+        default: '1'
+
+permissions:
+  contents: write
+
+jobs:
+  libs:
+    runs-on: windows-2022
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PKG: libs-msvc2019_64
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Download and extract sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dl src
+          get() {
+            gh release download sources -p "$1" -D dl
+            want=$(awk -v n="$1" '$1==n {print $2}' sources.txt)
+            if [ "$want" != "-" ]; then echo "$want  dl/$1" | sha256sum -c -; fi
+          }
+          unpack() {  # archive, folder name
+            get "$1"
+            mkdir -p "tmp/$2"
+            tar -xf "dl/$1" -C "tmp/$2"
+            mv "tmp/$2"/* "src/$2"
+          }
+          unpack zlib-ng-2.3.3.tar.gz zlib-ng
+          unpack libdeflate-1.27.tar.gz libdeflate
+          unpack zstd-1.6.0.tar.gz zstd
+          unpack libjpeg-turbo-3.2.1.tar.gz libjpeg-turbo
+          unpack libpng-1.6.59.tar.gz libpng
+          unpack libtiff-4.7.2.tar.gz libtiff
+          unpack tinyexr-3.4.0.tar.gz tinyexr
+          get nasm-3.01-win64.zip
+          7z x -y -onasm dl/nasm-3.01-win64.zip >/dev/null
+          get boost-1.92.0-cmake.7z
+          7z x -y -oboost dl/boost-1.92.0-cmake.7z >/dev/null
+
+      - name: Build
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set VS=%%i
+          call "%VS%\VC\Auxiliary\Build\vcvarsall.bat" x64 -vcvars_ver=14.29 || exit /b 1
+          for /d %%d in (nasm\*) do set NASM=%CD%\%%d\nasm.exe
+          cmake -S libs -B build -G Ninja -DCMAKE_BUILD_TYPE=Release ^
+            -DSRC="%CD%\src" -DCMAKE_INSTALL_PREFIX="%CD%\out\%PKG%" ^
+            -DCMAKE_ASM_NASM_COMPILER="%NASM%" || exit /b 1
+          cmake --build build || exit /b 1
+
+      - name: Boost headers and licenses
+        shell: bash
+        run: |
+          set -euo pipefail
+          b=$(ls -d boost/*/ | head -1)
+          cp -r "$b/boost" "out/$PKG/include/"
+          mkdir -p "out/$PKG/licenses"
+          cp "$b/LICENSE_1_0.txt" "out/$PKG/licenses/boost.txt"
+          for d in zlib-ng libdeflate zstd libjpeg-turbo libpng libtiff tinyexr; do
+            f=$(ls src/$d/LICENSE* src/$d/COPYING* src/$d/LICENSE.md 2>/dev/null | head -1 || true)
+            [ -n "$f" ] && cp "$f" "out/$PKG/licenses/$d.txt"
+          done
+          find "out/$PKG" -maxdepth 2 | sort
+
+      - name: Publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd out && 7z a -t7z -mx=9 "../$PKG.7z" "$PKG" >/dev/null && cd ..
+          sha256sum "$PKG.7z" | tee SHA256SUMS
+          {
+            echo "zlib-ng 2.3.3 (zlib compat), libdeflate 1.27, zstd 1.6.0, libjpeg-turbo 3.2.1,"
+            echo "libpng 1.6.59, libtiff 4.7.2 (zlib, libdeflate, zstd, jpeg), tinyexr 3.4.0,"
+            echo "Boost 1.92.0 headers. Static, MSVC v142 x64, /arch:AVX2. Commit ${{ github.sha }}."
+            echo; echo '```'; cat SHA256SUMS; echo '```'
+          } > notes.md
+          gh release create "libs-${{ inputs.build }}" "$PKG.7z" SHA256SUMS --title "libs-${{ inputs.build }}" --notes-file notes.md
