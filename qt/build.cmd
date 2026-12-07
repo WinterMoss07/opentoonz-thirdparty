@@ -16,10 +16,14 @@ for %%m in (qtbase qtsvg qtmultimedia qttools) do (
   for /d %%d in (%%m-everywhere-*) do move "%%d" %%m >nul || exit /b 1
 )
 
-pushd qtbase
+rem From the repository root: run in a subfolder, git apply silently skips
+rem every file of the patch
 for %%p in ("%ROOT%\qt\patches\*.patch") do (
-  git apply --verbose "%%p" || exit /b 1
+  git apply --verbose --directory=qtbase "%%p" || exit /b 1
 )
+findstr /C:"setWinTabEnabled" qtbase\src\platformheaders\windowsfunctions\qwindowswindowfunctions.h >nul || exit /b 1
+
+pushd qtbase
 call configure.bat -prefix "%PREFIX%" -opensource -confirm-license ^
   -release -force-debug-info -ltcg ^
   -platform win32-msvc -opengl desktop -schannel -no-openssl ^
