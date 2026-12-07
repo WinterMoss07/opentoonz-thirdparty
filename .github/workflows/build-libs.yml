@@ -68,7 +68,11 @@ jobs:
         run: |
           set -euo pipefail
           b=$(ls -d boost/*/ | head -1)
-          cp -r "$b/boost" "out/$PKG/include/"
+          # CMake layout: each library keeps its headers in libs/<lib>/include
+          find "$b/libs" -type d -path '*/include/boost' | while read -r d; do
+            cp -r "$d" "out/$PKG/include/"
+          done
+          test -f "out/$PKG/include/boost/optional.hpp"
           mkdir -p "out/$PKG/licenses"
           cp "$b/LICENSE_1_0.txt" "out/$PKG/licenses/boost.txt"
           for d in zlib-ng libdeflate zstd libjpeg-turbo libpng libtiff tinyexr; do
