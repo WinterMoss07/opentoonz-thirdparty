@@ -39,7 +39,8 @@ ninja -C build && ninja -C build install
 cd "$SRC/nv-codec-headers"
 make PREFIX="$DEPS" install
 
-# libvpl (Intel Quick Sync dispatcher)
+# libvpl (Intel Quick Sync dispatcher). It is C++: FFmpeg links the static
+# libstdc++ with it (--extra-libs below), so no libstdc++ DLL is shipped
 cd "$SRC/libvpl"
 # Its wcscpy_s/wcscat_s fallbacks for old MSVC also hit GCC and break MinGW's
 # own stralign.h
@@ -81,6 +82,7 @@ vp9_d3d12va,av1_d3d11va,av1_d3d11va2,av1_dxva2,av1_d3d12va
   --enable-d3d11va --enable-dxva2 --enable-d3d12va --enable-mediafoundation \
   --enable-libvpl --enable-ffnvcodec --enable-nvenc --enable-nvdec \
   --extra-cflags="$OPT -I$DEPS/include" --extra-ldflags="-L$DEPS/lib -static-libgcc" \
+  --extra-libs="-l:libstdc++.a -lwinpthread" \
   --pkg-config-flags=--static || { tail -n 80 ffbuild/config.log; exit 1; }
 make -j"$J" && make install
 
