@@ -1,0 +1,83 @@
+name: Build FFmpeg
+
+# ffmpeg.exe + ffprobe.exe (shared DLLs), MinGW-w64 UCRT, GPL (x264).
+# Publishes release ffmpeg-<version>-<build>.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'FFmpeg version (archive must be in the sources release)'
+        default: '9.1'
+      build:
+        description: 'Build number of this package'
+        default: '1'
+
+permissions:
+  contents: write
+
+jobs:
+  ffmpeg:
+    runs-on: windows-2022
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PKG: ffmpeg-${{ inputs.version }}-win64
+    defaults:
+      run:
+        shell: C:\msys64\usr\bin\bash.exe -leo pipefail {0}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Toolchain
+        env:
+          MSYSTEM: UCRT64
+        run: |
+          pacman -S --noconfirm --needed make diffutils mingw-w64-ucrt-x86_64-gcc \
+            mingw-w64-ucrt-x86_64-nasm mingw-w64-ucrt-x86_64-meson \
+            mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-cmake \
+            mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-zlib \
+            mingw-w64-ucrt-x86_64-bzip2
+
+      - name: Sources
+        env:
+          MSYSTEM: UCRT64
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          export PATH="/c/Program Files/GitHub CLI:$PATH"
+          mkdir -p dl src
+          for spec in "ffmpeg-${{ inputs.version }}.tar.xz ffmpeg" "x264-stable.tar.bz2 x264" \
+                      "libvpx-1.17.0.tar.gz libvpx" "dav1d-1.5.4.tar.xz dav1d" \
+                      "nv-codec-headers-13.1.15.0.tar.gz nv-codec-headers" "libvpl-2.17.0.tar.gz libvpl"; do
+            set -- $spec
+            gh release download sources -p "$1" -D dl
+            want=$(awk -v n="$1" '$1==n {print $2}' sources.txt)
+            if [ "$want" != "-" ]; then echo "$want  dl/$1" | sha256sum -c -; fi
+            mkdir -p "tmp/$2" && tar -xf "dl/$1" -C "tmp/$2" && mv "tmp/$2"/* "src/$2"
+          done
+
+      - name: Build
+        env:
+          MSYSTEM: UCRT64
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          ./ffmpeg/build.sh "$PWD/src" "$PWD/out/$PKG"
+          ls -la "out/$PKG/bin"
+          "out/$PKG/bin/ffmpeg.exe" -hide_banner -encoders | grep -E "x264|vpx|prores|_mf|_qsv|nvenc"
+          "out/$PKG/bin/ffmpeg.exe" -hide_banner -hwaccels
+
+      - name: Publish
+        env:
+          MSYSTEM: UCRT64
+        run: |
+          cd "$GITHUB_WORKSPACE/out"
+          export PATH="/c/Program Files/GitHub CLI:/c/Program Files/7-Zip:$PATH"
+          rm -rf "$PKG/include" "$PKG/lib" "$PKG/share"
+          cp ../src/ffmpeg/COPYING.GPLv3 "$PKG/LICENSE.txt"
+          7z a -t7z -mx=9 "../$PKG.7z" "$PKG" >/dev/null
+          cd .. && sha256sum "$PKG.7z" | tee SHA256SUMS
+          { echo "FFmpeg ${{ inputs.version }} (GPL v3, x264, libvpx, dav1d; D3D11VA/DXVA2/D3D12VA decoding;"
+            echo "Media Foundation, Quick Sync and NVENC H.264/HEVC encoders). Build script: ffmpeg/build.sh,"
+            echo "commit ${{ github.sha }}. Sources in the \"sources\" release."
+            echo; echo '```'; cat SHA256SUMS; echo '```'; } > notes.md
+          gh release create "ffmpeg-${{ inputs.version }}-${{ inputs.build }}" "$PKG.7z" SHA256SUMS \
+            --title "ffmpeg-${{ inputs.version }}-${{ inputs.build }}" --notes-file notes.md
